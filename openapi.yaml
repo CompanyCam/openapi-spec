@@ -1028,13 +1028,8 @@ paths:
             description: |
                 Returns videos captured at the specified project.
 
-                **Important:** Until a video's `status` is `processed`, the
-                `playback_url` field returns the raw upload URL (the
-                `pending_uri`) and `format` returns the file extension of
-                that URL — not the HLS playback URL or `m3u8`. Subscribe
-                to the `video.updated` webhook or poll
-                `GET /videos/{id}` until `status: processed` before
-                consuming `playback_url`/`format`.
+                `playback_url` is a short-lived link. Fetch the video again
+                for a fresh URL rather than storing it.
             operationId: listProjectVideos
             tags:
                 - Projects
@@ -2643,13 +2638,8 @@ paths:
                 capture date (most recent first). Supports the same
                 filtering and pagination parameters as `/photos`.
 
-                **Important:** Until a video's `status` is `processed`, the
-                `playback_url` field returns the raw upload URL (the
-                `pending_uri`) and `format` returns the file extension of
-                that URL — not the HLS playback URL or `m3u8`. Subscribe
-                to the `video.updated` webhook or poll
-                `GET /videos/{id}` until `status: processed` before
-                consuming `playback_url`/`format`.
+                `playback_url` is a short-lived link. Fetch the video again
+                for a fresh URL rather than storing it.
             operationId: listVideos
             tags:
                 - Videos
@@ -2745,12 +2735,8 @@ paths:
             description: |
                 Returns details for a single video.
 
-                **Important:** Until `status` is `processed`, `playback_url`
-                returns the raw upload URL (the `pending_uri`) and `format`
-                returns the file extension of that URL — not the HLS
-                playback URL or `m3u8`. Poll this endpoint until
-                `status: processed` before consuming
-                `playback_url`/`format`.
+                `playback_url` is a short-lived link. Fetch the video again
+                for a fresh URL rather than storing it.
             operationId: getVideo
             tags:
                 - Videos
@@ -4540,10 +4526,7 @@ components:
                     $ref: "#/components/schemas/Coordinate"
                 status:
                     type: string
-                    description: |
-                        The video's processing status. Until `status` is
-                        `processed`, `playback_url` and `format` reflect the
-                        raw upload — not the HLS playback URL.
+                    description: "The video's processing status. Use this field, not `format`, to tell whether processing has finished."
                     enum:
                         [
                             "pending",
@@ -4575,18 +4558,23 @@ components:
                     type: string
                     nullable: true
                     description: |
-                        Once `status` is `processed`, this is the HLS
-                        manifest URL (`.m3u8`) used to play the video.
-                        Before processing completes, this is the raw
-                        upload URL (the `pending_uri`).
-                    example: "https://stream.mux.com/abc123.m3u8"
+                        A signed, short-lived URL to the original uploaded
+                        video file (e.g. `.mp4` or `.mov`), in every
+                        `status`. Fetch the video again for a fresh URL
+                        rather than storing it; the unsigned address is not
+                        supported. The v2 API does not provide an HLS
+                        stream.
+                    example: "https://companycam-video.s3.amazonaws.com/0b6f0c1e-5d2a-4f43-9a1e-2c7d8e9f1a2b.mp4?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=...&X-Amz-Date=...&X-Amz-Expires=...&X-Amz-SignedHeaders=host&X-Amz-Signature=..."
                 format:
                     type: string
                     nullable: true
                     description: |
-                        The video format. `"m3u8"` once the video has been
-                        processed; otherwise the file extension of the
-                        pending upload (e.g. `"mov"`, `"mp4"`).
+                        `"m3u8"` once the video has been transcoded;
+                        otherwise the file extension of the original upload
+                        (e.g. `"mov"`, `"mp4"`). `"m3u8"` does **not**
+                        describe the file at `playback_url`, which is always
+                        the original upload. Use `status` to check
+                        processing state.
                     example: "m3u8"
                 thumbnail_urls:
                     type: object
